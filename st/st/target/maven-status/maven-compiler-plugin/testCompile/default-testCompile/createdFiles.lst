@@ -1,0 +1,3 @@
+com\banking\tests\BaseTest.class
+com\banking\tests\TransferTests.class
+com\banking\tests\LoginTests.class

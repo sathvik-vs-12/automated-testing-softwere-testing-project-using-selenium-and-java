@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Bank App</title>
+    <style>
+      body {
+        font-family: Arial;
+        margin: 40px;
+      }
+      .error {
+        color: red;
+      }
+      .success {
+        color: green;
+      }
+      input {
+        margin: 5px;
+        padding: 5px;
+      }
+      button {
+        padding: 5px 15px;
+      }
+      .account {
+        border: 1px solid #ccc;
+        padding: 10px;
+        margin: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loginForm">
+      <h2>Login</h2>
+      <input id="username" type="text" placeholder="Username" />
+      <input id="password" type="password" placeholder="Password" />
+      <button onclick="login()">Login</button>
+      <div id="loginError" class="error"></div>
+    </div>
+
+    <div id="dashboard" style="display: none">
+      <h2>Welcome, <span id="userName">User</span></h2>
+      <button onclick="logout()">Logout</button>
+      <button onclick="goToTransfer()">Transfer Funds</button>
+
+      <h3>Accounts</h3>
+      <div id="accountsContainer"></div>
+    </div>
+
+    <div id="transferForm" style="display: none">
+      <h2>Transfer Funds</h2>
+      <label>From Account:</label>
+      <select id="fromAccount"></select>
+      <p>Balance: <span id="fromBalance">0</span></p>
+
+      <label>To Account:</label>
+      <select id="toAccount"></select>
+      <p>Balance: <span id="toBalance">0</span></p>
+
+      <label>Amount:</label>
+      <input id="amount" type="number" step="0.01" />
+
+      <button onclick="transfer()">Transfer</button>
+      <button onclick="backToDashboard()">Back</button>
+      <div id="transferMessage" class="error"></div>
+    </div>
+
+    <script>
+      // Simple in-memory storage
+      let accounts = {
+        john: {
+          password: "pass123",
+          name: "John Doe",
+          accounts: [
+            { id: "1001", name: "Checking", balance: 5000 },
+            { id: "1002", name: "Savings", balance: 10000 },
+          ],
+        },
+        parabank: {
+          password: "password",
+          name: "Para Bank",
+          accounts: [
+            { id: "2001", name: "Account A", balance: 1000 },
+            { id: "2002", name: "Account B", balance: 2000 },
+          ],
+        },
+      };
+
+      let currentUser = null;
+
+      function login() {
+        const username = document.getElementById("username").value;
+        const password = document.getElementById("password").value;
+        const errorDiv = document.getElementById("loginError");
+
+        if (!username || !password) {
+          errorDiv.innerText = "Please enter username and password";
+          return;
+        }
+
+        if (!accounts[username]) {
+          errorDiv.innerText = "Username not found";
+          return;
+        }
+
+        if (accounts[username].password !== password) {
+          errorDiv.innerText = "Invalid password";
+          return;
+        }
+
+        currentUser = username;
+        errorDiv.innerText = "";
+        document.getElementById("loginForm").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+        document.getElementById("userName").innerText = accounts[username].name;
+        loadAccounts();
+      }
+
+      function loadAccounts() {
+        const container = document.getElementById("accountsContainer");
+        container.innerHTML = "";
+        accounts[currentUser].accounts.forEach((acc) => {
+          container.innerHTML += `<div class="account">
+                    <strong>${acc.name}</strong> (${acc.id})<br>
+                    Balance: $${acc.balance.toFixed(2)}
+                </div>`;
+        });
+      }
+
+      function logout() {
+        currentUser = null;
+        document.getElementById("loginForm").style.display = "block";
+        document.getElementById("dashboard").style.display = "none";
+        document.getElementById("transferForm").style.display = "none";
+        document.getElementById("username").value = "";
+        document.getElementById("password").value = "";
+        document.getElementById("loginError").innerText = "";
+      }
+
+      function goToTransfer() {
+        document.getElementById("dashboard").style.display = "none";
+        document.getElementById("transferForm").style.display = "block";
+        populateAccountSelects();
+      }
+
+      function backToDashboard() {
+        document.getElementById("transferForm").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+        document.getElementById("transferMessage").innerText = "";
+        loadAccounts();
+      }
+
+      function populateAccountSelects() {
+        const fromSelect = document.getElementById("fromAccount");
+        const toSelect = document.getElementById("toAccount");
+        fromSelect.innerHTML = "";
+        toSelect.innerHTML = "";
+
+        accounts[currentUser].accounts.forEach((acc) => {
+          fromSelect.innerHTML += `<option value="${acc.id}">${acc.name}</option>`;
+          toSelect.innerHTML += `<option value="${acc.id}">${acc.name}</option>`;
+        });
+
+        updateBalances();
+      }
+
+      function updateBalances() {
+        const fromId = document.getElementById("fromAccount").value;
+        const toId = document.getElementById("toAccount").value;
+
+        const fromAcc = accounts[currentUser].accounts.find(
+          (a) => a.id === fromId
+        );
+        const toAcc = accounts[currentUser].accounts.find((a) => a.id === toId);
+
+        document.getElementById("fromBalance").innerText = fromAcc
+          ? fromAcc.balance.toFixed(2)
+          : "0";
+        document.getElementById("toBalance").innerText = toAcc
+          ? toAcc.balance.toFixed(2)
+          : "0";
+      }
+
+      function transfer() {
+        const fromId = document.getElementById("fromAccount").value;
+        const toId = document.getElementById("toAccount").value;
+        const amount = parseFloat(document.getElementById("amount").value);
+        const msgDiv = document.getElementById("transferMessage");
+
+        if (fromId === toId) {
+          msgDiv.className = "error";
+          msgDiv.innerText = "From and To accounts must be different";
+          return;
+        }
+
+        if (isNaN(amount) || amount <= 0) {
+          msgDiv.className = "error";
+          msgDiv.innerText = "Amount must be greater than zero";
+          return;
+        }
+
+        const fromAcc = accounts[currentUser].accounts.find(
+          (a) => a.id === fromId
+        );
+        if (fromAcc.balance < amount) {
+          msgDiv.className = "error";
+          msgDiv.innerText = "Insufficient funds";
+          return;
+        }
+
+        const toAcc = accounts[currentUser].accounts.find((a) => a.id === toId);
+        fromAcc.balance -= amount;
+        toAcc.balance += amount;
+
+        msgDiv.className = "success";
+        msgDiv.innerText = `Transfer Complete! $${amount.toFixed(
+          2
+        )} transferred.`;
+        document.getElementById("amount").value = "";
+        updateBalances();
+      }
+
+      // Update balances when account selection changes
+      document.addEventListener("DOMContentLoaded", function () {
+        document
+          .getElementById("fromAccount")
+          .addEventListener("change", updateBalances);
+        document
+          .getElementById("toAccount")
+          .addEventListener("change", updateBalances);
+      });
+    </script>
+  </body>
+</html>
